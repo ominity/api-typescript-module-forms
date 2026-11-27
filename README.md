@@ -96,9 +96,14 @@ const submissions = await ominity.modules.forms.submissions.list({
   page: 1,
   limit: 20,
   filter: {
-    form_id: 2,
+    formId: 2,
+    // Every word must match the user, the form or an answer.
+    search: "invoice",
+    // Answers have no fixed names: filter on one with `data`.
+    data: { email: "ann@northwind-supplies.example" },
+    createdAt: { gte: "2026-11-01" },
   },
-  sort: "-id",
+  sort: "-createdAt",
 });
 
 console.log(submissions.items);
@@ -182,6 +187,17 @@ import type {
 - HAL `_embedded.form_fields` is mapped to `embedded.form_fields`
 - paginated collections are exposed as `{ items, count, links, ...pagination }`
 - submission `data` is intentionally typed as `Record<string, unknown>` because form payloads are schema-driven
+- submissions have `resource: "form_submission"` (API 2026-11; it was `submission`), forms `form`, fields `form_field`
+
+## API changes (2026-11)
+
+- Submission filters and sorts are camelCase: `formId`, `userId`, `createdAt`, `updatedAt` (the snake_case
+  spellings `form_id`, `created_at` still work). New: `filter[search]` and explicit operators
+  (`filter: { createdAt: { gte: "2026-11-01" } }`). Submissions are 25 per page by default, up to 250.
+- Forms lists accept at most 250 per page.
+- A refused list request (400) throws `ErrorResponse` with `queryErrors` (every problem, with `allowed` and
+  `suggestion`) when used with `@ominity/api-typescript` 1.13 or later, which also reads the page size from the
+  API's links.
 
 ## Current Scope
 

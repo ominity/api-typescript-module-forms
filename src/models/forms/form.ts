@@ -177,7 +177,11 @@ export const Form$inboundSchema: z.ZodType<Form> = z.object({
   updatedAt: z.string().optional(),
   createdAt: z.string().optional(),
   _embedded: z.object({
-    form_fields: z.array(FormField$inboundSchema).optional(),
+    // Fields sorted by order can serialize as an object keyed by position.
+    form_fields: z.union([
+      z.array(FormField$inboundSchema),
+      z.record(z.string(), FormField$inboundSchema).transform((fields) => Object.values(fields)),
+    ]).optional(),
   }).optional(),
   _links: HalLinks$inboundSchema.optional(),
 })
