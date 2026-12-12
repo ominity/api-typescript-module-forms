@@ -1,7 +1,13 @@
 node_modules
 .DS_Store
-.dist
 .npm
 .tshy
 .eslintcache
-dist
+.github
+.idea
+tests
+scripts
+RENAME_CHECKLIST.md
+CONTRIBUTING.md
+eslint.config.mjs
+tsconfig.json
