@@ -1,12 +1,8 @@
 {
   "name": "@ominity/api-module-forms",
-  "version": "0.0.0",
+  "version": "2.0.0",
   "exports": {
-    ".": "./src/index.ts",
-    "./models": "./src/models/index.ts",
-    "./models/operations": "./src/models/operations/index.ts",
-    "./sdk": "./src/sdk/index.ts",
-    "./funcs": "./src/funcs/index.ts"
+    ".": "./src/index.ts"
   },
   "publish": {
     "include": [
@@ -14,6 +10,7 @@
       "README.md",
       "RUNTIMES.md",
       "USAGE.md",
+      "CHANGELOG.md",
       "jsr.json",
       "src/**/*.ts"
     ]
