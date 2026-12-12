@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ChannelClient, OminityApiError } from "@ominity/api-typescript/channel";
-import { FormsModule, formsModule } from "../dist/esm/index.js";
+import { FormsModule, formsModule, uploadedFile } from "../dist/esm/index.js";
 
 const HAL = { "content-type": "application/hal+json" };
 
@@ -50,14 +50,26 @@ test("POST forms/{form}/submissions sends the answers and the captcha token with
   assert.equal(submission.$meta.executionId, "exec-1");
 });
 
-test("POST forms/{form}/uploads asks for a presigned upload (route contract §10.5)", async () => {
-  const { client, seen } = recording({}, new Response(JSON.stringify({ url: "https://files.example.test/u/1", method: "PUT", token: "up_1" }), { status: 201, headers: HAL }));
+test("POST forms/{form}/uploads asks for a presigned upload; uploadedFile() is the field's answer", async () => {
+  const answer = {
+    key: "forms/tmp/3/01jf3q7r8m2x5v9c6b1n0k4t2y.pdf",
+    url: "https://files.example.test/forms/tmp/3/01jf3q7r8m2x5v9c6b1n0k4t2y.pdf?X-Amz-Signature=x",
+    method: "PUT",
+    headers: { "Content-Type": "application/pdf" },
+    expiresAt: "2026-12-12T10:35:00+00:00",
+    field: "cv",
+    filename: "cv.pdf",
+    mimeType: "application/pdf",
+    size: 120000,
+  };
+  const { client, seen } = recording({}, new Response(JSON.stringify(answer), { status: 201, headers: { "content-type": "application/json" } }));
 
-  const upload = await client.modules.forms.createUpload(3, { field: "cv", filename: "cv.pdf", contentType: "application/pdf", size: 120000 });
+  const upload = await client.modules.forms.createUpload(3, { field: "cv", filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
   assert.equal(seen[0].method, "POST");
   assert.equal(seen[0].url.pathname, "/api/channel/v1/forms/3/uploads");
-  assert.deepEqual(JSON.parse(seen[0].body), { field: "cv", filename: "cv.pdf", contentType: "application/pdf", size: 120000 });
-  assert.equal(upload.token, "up_1");
+  assert.deepEqual(JSON.parse(seen[0].body), { field: "cv", filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
+  assert.equal(upload.method, "PUT");
+  assert.deepEqual(uploadedFile(upload), { key: answer.key, filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
 });
 
 test("a refused submission is an OminityApiError with its field messages", async () => {
