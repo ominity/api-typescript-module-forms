@@ -6,7 +6,7 @@ const client = new ChannelClient({ baseUrl: "https://shop.example.test", key: "p
 
 export async function check(): Promise<void> {
   const form: Form = await client.modules.forms.get(3, { include: "fields" });
-  const fieldNames: string[] = (form._embedded?.form_fields ?? []).map((field) => field.name);
+  const fieldNames: string[] = (form._embedded?.formFields ?? []).map((field) => field.name);
   const submission = await client.modules.forms.submit(form.id, { data: { [fieldNames[0] ?? "email"]: "ann@example.test" } });
   const executionId: string | undefined = submission.$meta.executionId;
   const saved: Submission = submission;

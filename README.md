@@ -33,7 +33,7 @@ const ominity = new ChannelClient({
 ```ts
 const form = await ominity.modules.forms.get(3, { include: "fields" });
 
-for (const field of form._embedded?.form_fields ?? []) {
+for (const field of form._embedded?.formFields ?? []) {
   console.log(field.name, field.type, field.validation?.isRequired);
 }
 ```
@@ -97,7 +97,7 @@ try {
 | --- | --- |
 | `new Ominity({ serverURL, security, modules: [formsModule()] })` | `new ChannelClient({ baseUrl, key, modules: [formsModule()] })` |
 | `ominity.modules.forms.forms.get({ id: 3 })` | `ominity.modules.forms.get(3, { include: "fields" })` |
-| `form.embedded.form_fields` | `form._embedded?.form_fields` |
+| `form.embedded.form_fields` | `form._embedded?.formFields` |
 | `ominity.modules.forms.submissions.create({ formId, data })` | `ominity.modules.forms.submit(formId, { data })` |
 | `forms.list`, `submissions.list/get/update/delete` | not on the Channel API (back-office): keep forms 1.x with `@ominity/api-typescript/legacy` on your server |
 

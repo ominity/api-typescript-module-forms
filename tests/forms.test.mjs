@@ -24,7 +24,7 @@ function recording(options = {}, ...responses) {
 test("GET forms/{form} with its fields", async () => {
   const form = {
     resource: "form", id: 3, name: "contact", title: "Contact us", description: null, publishedAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z",
-    _embedded: { form_fields: [{ resource: "form_field", id: 1, formId: 3, type: "email", name: "email", label: "Email", order: 1 }] },
+    _embedded: { formFields: [{ resource: "form_field", id: 1, formId: 3, type: "email", name: "email", label: "Email", order: 1 }] },
   };
   const { client, seen } = recording({ language: "nl" }, new Response(JSON.stringify(form), { status: 200, headers: HAL }));
 
@@ -35,7 +35,7 @@ test("GET forms/{form} with its fields", async () => {
   assert.equal(seen[0].headers.get("ominity-key"), "pk_test");
   assert.equal(seen[0].headers.get("accept-language"), "nl");
   assert.equal(seen[0].headers.get("idempotency-key"), null);
-  assert.equal(result._embedded.form_fields[0].name, "email");
+  assert.equal(result._embedded.formFields[0].name, "email");
 });
 
 test("POST forms/{form}/submissions sends the answers and the captcha token with an idempotency key", async () => {

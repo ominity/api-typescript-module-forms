@@ -11,7 +11,7 @@ const ominity = new ChannelClient({
 });
 
 const form = await ominity.modules.forms.get(3, { include: "fields" });
-console.log(form._embedded?.form_fields?.map((field) => field.name));
+console.log(form._embedded?.formFields?.map((field) => field.name));
 
 await ominity.modules.forms.submit(3, { data: { email: "ann@example.test" } });
 ```

@@ -55,7 +55,7 @@ export interface FormField extends HalResource {
   order: number;
 }
 
-/** A published form; `include: "fields"` embeds its fields as `_embedded.form_fields`. */
+/** A published form; `include: "fields"` embeds its fields as `_embedded.formFields`. */
 export interface Form extends HalResource {
   id: number;
   name: string;
@@ -63,7 +63,7 @@ export interface Form extends HalResource {
   description: string | null;
   publishedAt: string | null;
   updatedAt: string;
-  _embedded?: { form_fields?: FormField[] | undefined; [key: string]: unknown } | undefined;
+  _embedded?: { formFields?: FormField[] | undefined; [key: string]: unknown } | undefined;
 }
 
 export interface SubmitInput {
