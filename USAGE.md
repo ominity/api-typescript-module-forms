@@ -1,19 +1,17 @@
 # Usage
 
 ```ts
-import { Ominity } from "@ominity/api-typescript";
-import { bookingsModule } from "@ominity/api-modules-bookings";
+import { ChannelClient } from "@ominity/api-typescript/channel";
+import { formsModule } from "@ominity/api-module-forms";
 
-const ominity = new Ominity({
-  serverURL: "https://tenant-a.ominity.com/api",
-  security: { apiKey: process.env["OMINITY_API_KEY"] ?? "" },
-  modules: [bookingsModule()],
+const ominity = new ChannelClient({
+  baseUrl: "https://shop.example.test",
+  key: process.env["OMINITY_PUBLISHABLE_KEY"] ?? "",
+  modules: [formsModule()],
 });
 
-const res = await ominity.modules.bookings.events.list({
-  page: 1,
-  limit: 20,
-});
+const form = await ominity.modules.forms.get(3, { include: "fields" });
+console.log(form._embedded?.form_fields?.map((field) => field.name));
 
-console.log(res.items);
+await ominity.modules.forms.submit(3, { data: { email: "ann@example.test" } });
 ```

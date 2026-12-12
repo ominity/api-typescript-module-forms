@@ -1,216 +1,109 @@
 # `@ominity/api-module-forms`
 
-TypeScript SDK module for the Ominity Forms API.
+Forms on the Ominity **Channel API**, as a module of
+[`@ominity/api-typescript`](https://www.npmjs.com/package/@ominity/api-typescript) 2.0's `ChannelClient`:
 
-This package plugs into [`@ominity/api-typescript`](https://www.npmjs.com/package/@ominity/api-typescript) and adds typed access to:
-
-- forms list
-- form get
-- form submissions list
-- form submission get
-- form submission create
-- form submission update
-- form submission delete
+- read a published form with its fields: `GET forms/{form}`
+- submit it: `POST forms/{form}/submissions`
+- upload a file for a file field: `POST forms/{form}/uploads` (route contract §10.5 of the platform's client plan;
+  answers 404 on an installation that does not have it yet)
 
 ## Install
 
 ```bash
-npm install @ominity/api-typescript @ominity/api-module-forms
+npm install @ominity/api-typescript@^2 @ominity/api-module-forms@^2
 ```
 
 ## Usage
 
 ```ts
-import { Ominity } from "@ominity/api-typescript";
+import { ChannelClient } from "@ominity/api-typescript/channel";
 import { formsModule } from "@ominity/api-module-forms";
 
-const ominity = new Ominity({
-  serverURL: "https://tenant-a.ominity.com/api",
-  security: {
-    apiKey: process.env.OMINITY_API_KEY ?? "",
-  },
+const ominity = new ChannelClient({
+  baseUrl: "https://shop.example.test",    // the installation
+  key: "pk_live_…",                         // the channel's publishable key: fine in a browser
+  language: "nl",
   modules: [formsModule()],
 });
+// or later: ominity.use(formsModule());
 ```
 
-You can also register the module after construction:
+### Read a form
 
 ```ts
-import { Ominity } from "@ominity/api-typescript";
-import { FormsModule } from "@ominity/api-module-forms";
+const form = await ominity.modules.forms.get(3, { include: "fields" });
 
-const ominity = new Ominity({
-  serverURL: "https://tenant-a.ominity.com/api",
-  security: {
-    apiKey: process.env.OMINITY_API_KEY ?? "",
-  },
-});
-
-ominity.use(FormsModule);
-```
-
-## Forms
-
-### List forms
-
-```ts
-const forms = await ominity.modules.forms.forms.list({
-  page: 1,
-  limit: 20,
-  filter: {
-    id: 2,
-  },
-});
-
-console.log(forms.items);
-console.log(forms.count);
-```
-
-### Get form
-
-```ts
-const form = await ominity.modules.forms.forms.get({
-  id: 2,
-});
-
-console.log(form.id);
-console.log(form.name);
-```
-
-Form resources can include embedded field definitions from the HAL payload:
-
-```ts
-const fields = form.embedded?.form_fields ?? [];
-
-for (const field of fields) {
-  console.log(field.name, field.type);
+for (const field of form._embedded?.form_fields ?? []) {
+  console.log(field.name, field.type, field.validation?.isRequired);
 }
 ```
 
-## Submissions
-
-### List submissions
+### Submit
 
 ```ts
-const submissions = await ominity.modules.forms.submissions.list({
-  page: 1,
-  limit: 20,
-  filter: {
-    formId: 2,
-    // Every word must match the user, the form or an answer.
-    search: "invoice",
-    // Answers have no fixed names: filter on one with `data`.
-    data: { email: "ann@northwind-supplies.example" },
-    createdAt: { gte: "2026-11-01" },
-  },
-  sort: "-createdAt",
+const submission = await ominity.modules.forms.submit(3, {
+  data: { email: "ann@example.test", message: "Hello" },
+  recaptchaToken, // when the form has a captcha
 });
-
-console.log(submissions.items);
+submission.id;
+submission.$meta.executionId;
 ```
 
-### Get submission
+Submissions are limited per visitor (20 an hour per channel; `429` beyond) and the captcha is checked against the
+visitor's IP. From a server with the secret key, pass the visitor's IP and browser so the limits and the captcha
+apply to the visitor and not your server:
 
 ```ts
-const submission = await ominity.modules.forms.submissions.get({
-  id: 15,
+await ominity.withContext({ visitorIp, visitorAgent }).modules.forms.submit(3, { data });
+```
+
+A signed-in user's submission is theirs (pass `accessToken` to the client); otherwise it is anonymous. The answers
+are not returned.
+
+### Upload a file
+
+```ts
+const upload = await ominity.modules.forms.createUpload(3, {
+  field: "cv", filename: file.name, contentType: file.type, size: file.size,
 });
-
-console.log(submission.formId);
-console.log(submission.data);
+await fetch(upload.url, { method: upload.method ?? "PUT", headers: upload.headers, body: file });
+await ominity.modules.forms.submit(3, { data: { cv: upload.token } });
 ```
 
-### Create submission
+### Errors
+
+Every failure is the SDK's `OminityApiError`:
 
 ```ts
-const created = await ominity.modules.forms.submissions.create({
-  formId: 2,
-  userId: null,
-  recaptchaToken: null,
-  data: {
-    name: "John Doe",
-    email: "john.doe@example.com",
-    phone: "+1234567890",
-    service: [],
-    metadata: {
-      locale: "en-US",
-      page_url: "https://example.com/contact",
-    },
-  },
-});
+import { OminityApiError } from "@ominity/api-typescript/channel";
 
-console.log(created.id);
+try {
+  await ominity.modules.forms.submit(3, { data });
+} catch (error) {
+  if (error instanceof OminityApiError && error.status === 422) {
+    console.log(error.fields); // { "data.email": ["The email field is required."] }
+  }
+}
 ```
 
-### Update submission
+## Upgrading from 1.x
 
-```ts
-const updated = await ominity.modules.forms.submissions.update({
-  id: 15,
-  body: {
-    data: {
-        name: "Jane Doe",
-        email: "jane.doe@example.com"
-    },
-  },
-});
-
-console.log(updated.updatedAt);
-```
-
-### Delete submission
-
-```ts
-await ominity.modules.forms.submissions.delete({
-  id: 15,
-});
-```
-
-## Exported Types
-
-This package exports the public models and operation types for forms and submissions, for example:
-
-```ts
-import type {
-  Form,
-  FormField,
-  Submission,
-  CreateSubmissionRequest,
-  UpdateSubmissionRequest,
-  ListSubmissionsResponse,
-} from "@ominity/api-module-forms";
-```
-
-## Resource Shape Notes
-
-- HAL `_links` are mapped to `links`
-- HAL `_embedded.form_fields` is mapped to `embedded.form_fields`
-- paginated collections are exposed as `{ items, count, links, ...pagination }`
-- submission `data` is intentionally typed as `Record<string, unknown>` because form payloads are schema-driven
-- submissions have `resource: "form_submission"` (API 2026-11; it was `submission`), forms `form`, fields `form_field`
-
-## API changes (2026-11)
-
-- Submission filters and sorts are camelCase: `formId`, `userId`, `createdAt`, `updatedAt` (the snake_case
-  spellings `form_id`, `created_at` still work). New: `filter[search]` and explicit operators
-  (`filter: { createdAt: { gte: "2026-11-01" } }`). Submissions are 25 per page by default, up to 250.
-- Forms lists accept at most 250 per page.
-- A refused list request (400) throws `ErrorResponse` with `queryErrors` (every problem, with `allowed` and
-  `suggestion`) when used with `@ominity/api-typescript` 1.13 or later, which also reads the page size from the
-  API's links.
-
-## Current Scope
-
-This package currently exposes:
-
-- `ominity.modules.forms.forms`
-- `ominity.modules.forms.submissions`
-
-The backend Forms module also has standalone form-field endpoints, but this package does not expose a dedicated `fields` SDK resource yet.
+| 1.x (legacy API) | 2.0 (Channel API) |
+| --- | --- |
+| `new Ominity({ serverURL, security, modules: [formsModule()] })` | `new ChannelClient({ baseUrl, key, modules: [formsModule()] })` |
+| `ominity.modules.forms.forms.get({ id: 3 })` | `ominity.modules.forms.get(3, { include: "fields" })` |
+| `form.embedded.form_fields` | `form._embedded?.form_fields` |
+| `ominity.modules.forms.submissions.create({ formId, data })` | `ominity.modules.forms.submit(formId, { data })` |
+| `forms.list`, `submissions.list/get/update/delete` | not on the Channel API (back-office): keep forms 1.x with `@ominity/api-typescript/legacy` on your server |
 
 ## Development
 
 ```bash
+npm ci
 npm run lint
 npm run build
+npm test
 ```
+
+`npm version <x.y.z>` keeps `jsr.json` in step (`sync-version`).
