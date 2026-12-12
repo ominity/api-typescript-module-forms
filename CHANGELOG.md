@@ -10,7 +10,8 @@ Built on `@ominity/api-typescript` 2.0 and the Channel API. Upgrading: see "Upgr
 - `get(form)`: a published form with its fields.
 - `submit(form, { data, recaptchaToken })`: a submission, with an idempotency key, from a browser with the
   publishable key or from a server.
-- `createUpload(form, …)`: a presigned upload for a file field (as the platform adds it).
+- `createUpload(form, { field, filename, mimeType, size })`: a presigned `PUT` for a file field, and
+  `uploadedFile(upload)`: the field's answer (`{ key, filename, mimeType, size }`) for `submit`.
 - Tests, run in CI.
 
 ### Changed

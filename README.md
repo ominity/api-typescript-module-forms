@@ -5,8 +5,7 @@ Forms on the Ominity **Channel API**, as a module of
 
 - read a published form with its fields: `GET forms/{form}`
 - submit it: `POST forms/{form}/submissions`
-- upload a file for a file field: `POST forms/{form}/uploads` (route contract §10.5 of the platform's client plan;
-  answers 404 on an installation that does not have it yet)
+- upload a file for a file field: `POST forms/{form}/uploads` (a presigned `PUT`)
 
 ## Install
 
@@ -64,12 +63,17 @@ are not returned.
 ### Upload a file
 
 ```ts
+import { uploadedFile } from "@ominity/api-module-forms";
+
 const upload = await ominity.modules.forms.createUpload(3, {
-  field: "cv", filename: file.name, contentType: file.type, size: file.size,
+  field: "cv", filename: file.name, mimeType: file.type, size: file.size,
 });
-await fetch(upload.url, { method: upload.method ?? "PUT", headers: upload.headers, body: file });
-await ominity.modules.forms.submit(3, { data: { cv: upload.token } });
+await fetch(upload.url, { method: upload.method, headers: upload.headers, body: file }); // before upload.expiresAt
+await ominity.modules.forms.submit(3, { data: { cv: uploadedFile(upload) } });         // { key, filename, mimeType, size }
 ```
+
+The field's rules limit the size and types (10 MB and common documents and images when it has none, never more than
+25 MB, never HTML, SVG or scripts); 30 uploads per hour per visitor.
 
 ### Errors
 
