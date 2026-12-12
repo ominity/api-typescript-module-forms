@@ -80,29 +80,40 @@ export interface Submission extends HalResource {
   createdAt: string;
 }
 
-/**
- * Asks for an upload of a file field.
- *
- * Source: route contract §10.5 of channel-api-clients.md (`POST forms/{form}/uploads`, a presigned upload within the
- * field's size and type limits); not built in the platform when this was written.
- */
+/** Asks for an upload of a file field (`POST forms/{form}/uploads`). */
 export interface CreateUploadInput {
-  /** The name of the file field. */
+  /** The name of a file field of the form. */
   field: string;
   filename: string;
-  contentType: string;
+  /** The file's type (`application/pdf`); must be one the field allows and match the file name's extension. */
+  mimeType: string;
   /** Bytes. */
   size: number;
 }
 
 /**
- * A presigned upload: send the file with `method` to `url` with `headers`, then put `token` (or the value the
- * platform names) in the submission's `data` for the field. Source: route contract §10.5.
+ * A presigned upload (201): `PUT` the file to `url` with `headers` before `expiresAt`, then submit the form with
+ * {@link uploadedFile}(upload) as the field's answer. The field's rules limit size and type (10 MB and common
+ * documents and images when it has none; never above 25 MB, never HTML, SVG or scripts).
  */
-export interface Upload extends HalResource {
+export interface Upload {
+  /** The storage key; part of the field's answer. */
+  key: string;
   url: string;
-  method?: string | undefined;
-  headers?: Record<string, string> | undefined;
-  token?: string | undefined;
-  expiresAt?: string | undefined;
+  method: "PUT";
+  headers: Record<string, string>;
+  expiresAt: string;
+  field: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  [key: string]: unknown;
+}
+
+/** The answer of a file field in a submission's `data`. */
+export interface UploadedFile {
+  key: string;
+  filename: string;
+  mimeType: string;
+  size: number;
 }

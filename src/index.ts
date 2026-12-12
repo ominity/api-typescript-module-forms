@@ -10,7 +10,7 @@
 import type { ChannelModuleDefinition } from "@ominity/api-typescript/module-kit";
 import { Forms } from "./forms.js";
 
-export { Forms } from "./forms.js";
+export { Forms, uploadedFile } from "./forms.js";
 export type * from "./types.js";
 
 export function formsModule(): ChannelModuleDefinition<"forms", Forms> {

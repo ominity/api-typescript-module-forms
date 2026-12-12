@@ -4,7 +4,7 @@
 
 import { path } from "@ominity/api-typescript/module-kit";
 import type { GetParams, Requester, RequestOptions, WithMeta } from "@ominity/api-typescript/module-kit";
-import type { CreateUploadInput, Form, SubmitInput, Submission, Upload } from "./types.js";
+import type { CreateUploadInput, Form, SubmitInput, Submission, Upload, UploadedFile } from "./types.js";
 
 export class Forms {
   constructor(private readonly http: Requester) {}
@@ -23,8 +23,16 @@ export class Forms {
     return this.http.post(path`forms/${form}/submissions`, input, options);
   }
 
-  /** `POST forms/{form}/uploads`: a presigned upload for a file field. Source: route contract §10.5. */
+  /**
+   * `POST forms/{form}/uploads` (201): a presigned upload for a file field of a published form. `PUT` the file to
+   * `url` with `headers`, then submit `uploadedFile(upload)` as the field's answer. 30 per hour per visitor.
+   */
   createUpload(form: number | string, input: CreateUploadInput, options?: RequestOptions): Promise<WithMeta<Upload>> {
     return this.http.post(path`forms/${form}/uploads`, input, options);
   }
+}
+
+/** The answer of a file field for {@link Forms.submit}: `{ key, filename, mimeType, size }` of an upload. */
+export function uploadedFile(upload: Pick<Upload, "key" | "filename" | "mimeType" | "size">): UploadedFile {
+  return { key: upload.key, filename: upload.filename, mimeType: upload.mimeType, size: upload.size };
 }
