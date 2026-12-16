@@ -3,9 +3,9 @@
 Forms on the Ominity **Channel API**, as a module of
 [`@ominity/api-typescript`](https://www.npmjs.com/package/@ominity/api-typescript) 2.0's `ChannelClient`:
 
-- read a published form with its fields: `GET forms/{form}`
-- submit it: `POST forms/{form}/submissions`
-- upload a file for a file field: `POST forms/{form}/uploads` (a presigned `PUT`)
+- read a published form with its fields: `GET extensions/forms/{form}`
+- submit it: `POST extensions/forms/{form}/submissions`
+- upload a file for a file field: `POST extensions/forms/{form}/uploads` (a presigned `PUT`)
 
 ## Install
 

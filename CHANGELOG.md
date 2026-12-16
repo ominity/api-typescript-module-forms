@@ -17,6 +17,7 @@ Built on `@ominity/api-typescript` 2.0 and the Channel API. Upgrading: see "Upgr
 ### Changed
 
 - Requires `@ominity/api-typescript` 2.0 (peer `^2.0.0`) and Node 20 or newer.
+- Extension endpoints are called under `/extensions/` (for example `/api/channel/v1/extensions/bookings/...`).
 - Uses the SDK's module kit instead of deep imports of SDK internals.
 - Answers are the API's JSON with `_links` / `_embedded` kept and metadata on `$meta`; errors are the SDK's
   `OminityApiError`.

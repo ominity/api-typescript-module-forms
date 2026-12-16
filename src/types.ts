@@ -80,7 +80,7 @@ export interface Submission extends HalResource {
   createdAt: string;
 }
 
-/** Asks for an upload of a file field (`POST forms/{form}/uploads`). */
+/** Asks for an upload of a file field (`POST extensions/forms/{form}/uploads`). */
 export interface CreateUploadInput {
   /** The name of a file field of the form. */
   field: string;

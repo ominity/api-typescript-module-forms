@@ -21,7 +21,7 @@ function recording(options = {}, ...responses) {
   return { client, seen };
 }
 
-test("GET forms/{form} with its fields", async () => {
+test("GET extensions/forms/{form} with its fields", async () => {
   const form = {
     resource: "form", id: 3, name: "contact", title: "Contact us", description: null, publishedAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z",
     _embedded: { formFields: [{ resource: "form_field", id: 1, formId: 3, type: "email", name: "email", label: "Email", order: 1 }] },
@@ -30,7 +30,7 @@ test("GET forms/{form} with its fields", async () => {
 
   const result = await client.modules.forms.get(3, { include: "fields" });
   assert.equal(seen[0].method, "GET");
-  assert.equal(seen[0].url.pathname, "/api/channel/v1/forms/3");
+  assert.equal(seen[0].url.pathname, "/api/channel/v1/extensions/forms/3");
   assert.equal(seen[0].url.searchParams.get("include"), "fields");
   assert.equal(seen[0].headers.get("ominity-key"), "pk_test");
   assert.equal(seen[0].headers.get("accept-language"), "nl");
@@ -38,19 +38,19 @@ test("GET forms/{form} with its fields", async () => {
   assert.equal(result._embedded.formFields[0].name, "email");
 });
 
-test("POST forms/{form}/submissions sends the answers and the captcha token with an idempotency key", async () => {
+test("POST extensions/forms/{form}/submissions sends the answers and the captcha token with an idempotency key", async () => {
   const { client, seen } = recording({}, new Response(JSON.stringify({ resource: "submission", id: 9, formId: 3, createdAt: "2026-12-12T10:00:00Z" }), { status: 201, headers: { ...HAL, "x-execution-id": "exec-1" } }));
 
   const submission = await client.modules.forms.submit(3, { data: { email: "ann@example.test", message: "Hello" }, recaptchaToken: "rc" });
   assert.equal(seen[0].method, "POST");
-  assert.equal(seen[0].url.pathname, "/api/channel/v1/forms/3/submissions");
+  assert.equal(seen[0].url.pathname, "/api/channel/v1/extensions/forms/3/submissions");
   assert.deepEqual(JSON.parse(seen[0].body), { data: { email: "ann@example.test", message: "Hello" }, recaptchaToken: "rc" });
   assert.match(seen[0].headers.get("idempotency-key"), /^[0-9a-f-]{36}$/);
   assert.equal(submission.id, 9);
   assert.equal(submission.$meta.executionId, "exec-1");
 });
 
-test("POST forms/{form}/uploads asks for a presigned upload; uploadedFile() is the field's answer", async () => {
+test("POST extensions/forms/{form}/uploads asks for a presigned upload; uploadedFile() is the field's answer", async () => {
   const answer = {
     key: "forms/tmp/3/01jf3q7r8m2x5v9c6b1n0k4t2y.pdf",
     url: "https://files.example.test/forms/tmp/3/01jf3q7r8m2x5v9c6b1n0k4t2y.pdf?X-Amz-Signature=x",
@@ -66,7 +66,7 @@ test("POST forms/{form}/uploads asks for a presigned upload; uploadedFile() is t
 
   const upload = await client.modules.forms.createUpload(3, { field: "cv", filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
   assert.equal(seen[0].method, "POST");
-  assert.equal(seen[0].url.pathname, "/api/channel/v1/forms/3/uploads");
+  assert.equal(seen[0].url.pathname, "/api/channel/v1/extensions/forms/3/uploads");
   assert.deepEqual(JSON.parse(seen[0].body), { field: "cv", filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
   assert.equal(upload.method, "PUT");
   assert.deepEqual(uploadedFile(upload), { key: answer.key, filename: "cv.pdf", mimeType: "application/pdf", size: 120000 });
